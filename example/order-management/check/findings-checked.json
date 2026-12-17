@@ -1,0 +1,737 @@
+{
+  "document": "spec.md",
+  "lean_file": "Spec.lean",
+  "assumptions": [
+    {
+      "id": "H1",
+      "statement": "Each operation changes only the quantity the original text names, and leaves the other quantities (real stock, reserved quantity) unchanged",
+      "reason": "R04, R30, R31 and R32 name only the quantity they change and do not say the other quantities stay the same"
+    },
+    {
+      "id": "H2",
+      "statement": "Amounts are whole yen",
+      "reason": "The original text does not decide how the fraction of the R14 10% discount is rounded"
+    },
+    {
+      "id": "H3",
+      "statement": "R14 and R15 are the only discounts (a member with a product total of 10,000 yen gets a discounted total between 8,000 and 9,000 yen)",
+      "reason": "The original text does not say that R14 and R15 are the complete list of discounts"
+    },
+    {
+      "id": "H4",
+      "statement": "A payment request whose response timed out may still have succeeded at the payment side",
+      "reason": "The original text does not decide the payment result on timeout"
+    }
+  ],
+  "readings": [
+    {
+      "id": "R09_closed",
+      "description": "Read a validity period as a closed interval including both its start and its end",
+      "requirements": [
+        "R08",
+        "R09"
+      ]
+    },
+    {
+      "id": "R09_halfOpen",
+      "description": "Read a validity period as a half-open interval excluding its end",
+      "requirements": [
+        "R08",
+        "R09"
+      ]
+    },
+    {
+      "id": "R12_sameAmount",
+      "description": "Read the order amount of R12 as the same product total the payment amount is based on",
+      "requirements": [
+        "R11",
+        "R12"
+      ]
+    },
+    {
+      "id": "discA",
+      "description": "Compute both the 10% discount and the 1,000 yen discount from the product total before discounts",
+      "requirements": [
+        "R14",
+        "R15",
+        "R16"
+      ]
+    },
+    {
+      "id": "discB",
+      "description": "Apply the 10% discount first, then check the 10,000 yen threshold on the discounted amount",
+      "requirements": [
+        "R14",
+        "R15",
+        "R16"
+      ]
+    },
+    {
+      "id": "discC",
+      "description": "Apply the 1,000 yen discount first, then discount 10% of the remainder",
+      "requirements": [
+        "R14",
+        "R15",
+        "R16"
+      ]
+    },
+    {
+      "id": "R19_post",
+      "description": "Read the tax-inclusive product total of R19 as the discounted product total plus consumption tax",
+      "requirements": [
+        "R19"
+      ]
+    },
+    {
+      "id": "R20_pre",
+      "description": "Read the tax-exclusive product total of R20 as the product total before discounts",
+      "requirements": [
+        "R20"
+      ]
+    },
+    {
+      "id": "R42_any",
+      "description": "Read R42 as: the order moves to returned once any return is completed",
+      "requirements": [
+        "R42"
+      ]
+    },
+    {
+      "id": "R42_all",
+      "description": "Read R42 as: the order moves to returned only when the whole ordered quantity has been returned",
+      "requirements": [
+        "R42"
+      ]
+    },
+    {
+      "id": "R39_perItem",
+      "description": "Compute the tax of returned products per product, 10% rounded down",
+      "requirements": [
+        "R39"
+      ]
+    },
+    {
+      "id": "R39_share",
+      "description": "Read the tax of returned products as a proportional share of the whole order's tax",
+      "requirements": [
+        "R39"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "property": "P1",
+      "requirements": [
+        "R25",
+        "R26"
+      ],
+      "lean_theorem": "OrderSpec.R25_R26_inconsistent",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "For a cancelled order, R25 requires a move to paid and R26 requires the notification to be invalid",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P6",
+      "requirements": [
+        "R25",
+        "R33"
+      ],
+      "lean_theorem": "OrderSpec.R25_R33_reship",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "A delivered order goes back to paid on a payment success notification and becomes shippable again under R33",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P6",
+      "requirements": [
+        "R04",
+        "R05",
+        "R27",
+        "R28",
+        "R30"
+      ],
+      "lean_theorem": "OrderSpec.pay_breaks_R28",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "H1"
+      ],
+      "note": "Payment reduces the real stock while the reservation remains, so the available stock becomes -1",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P6",
+      "requirements": [
+        "R30",
+        "R31",
+        "R33",
+        "R47"
+      ],
+      "lean_theorem": "OrderSpec.ship_breaks_R47",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "H1"
+      ],
+      "note": "The real stock is reduced twice, at payment and at shipping",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P3",
+      "requirements": [
+        "R08",
+        "R09",
+        "R10"
+      ],
+      "lean_theorem": "OrderSpec.price_gap",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "No requirement covers an order at a time with no valid price",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P5",
+      "requirements": [
+        "R08",
+        "R09"
+      ],
+      "lean_theorem": "OrderSpec.price_boundary_reading",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "Adjacent periods overlap as closed intervals and do not overlap as half-open intervals",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P2",
+      "requirements": [
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "lean_theorem": "OrderSpec.R11_R12_conflict",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "R12_sameAmount"
+      ],
+      "note": "If the price changes between order and payment, the payment amount of R11 and R12 disagree",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P5",
+      "requirements": [
+        "R14",
+        "R15",
+        "R16"
+      ],
+      "lean_theorem": "OrderSpec.discount_readings_differ",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "Depending on the order of discounts and the base of the threshold, the discounted total is 8,000 / 9,000 / 8,100 yen",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P3",
+      "requirements": [
+        "R14"
+      ],
+      "lean_theorem": "OrderSpec.R14_no_whole_yen",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "H2"
+      ],
+      "note": "The rounding of the 10% discount is not decided",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P2",
+      "requirements": [
+        "R17"
+      ],
+      "lean_theorem": "OrderSpec.R17_holds_readingA",
+      "result": "no_defect",
+      "status": "conditional",
+      "conditions": [
+        "discA"
+      ],
+      "note": "Under reading discA the discounted total never goes below 0 yen",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P1",
+      "requirements": [
+        "R14",
+        "R15",
+        "R18",
+        "R19",
+        "R20"
+      ],
+      "lean_theorem": "OrderSpec.R19_R20_inconsistent",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "At 4,600 yen tax-exclusive and 5,060 yen tax-inclusive, R19 requires shipping 0 yen and R20 requires 500 yen",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P3",
+      "requirements": [
+        "R14",
+        "R18",
+        "R19",
+        "R20"
+      ],
+      "lean_theorem": "OrderSpec.shipping_gap_two_fees",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "R19_post",
+        "R20_pre"
+      ],
+      "note": "For a member with a product total of 5,000 yen, neither shipping rule applies",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P2",
+      "requirements": [
+        "R14",
+        "R18",
+        "R19",
+        "R21",
+        "R38",
+        "R39",
+        "R40",
+        "R48"
+      ],
+      "lean_theorem": "OrderSpec.refund_exceeds_payment",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "H3"
+      ],
+      "note": "Returning the whole quantity of a discounted order makes the refund exceed the payment amount",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P5",
+      "requirements": [
+        "R18",
+        "R39"
+      ],
+      "lean_theorem": "OrderSpec.return_tax_readings",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "The refund changes with how the tax of returned products is computed",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P1",
+      "requirements": [
+        "R34",
+        "R35"
+      ],
+      "lean_theorem": "OrderSpec.R34_R35_inconsistent",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "At exactly 14 days, R34 allows the return and R35 forbids it",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P2",
+      "requirements": [
+        "R36",
+        "R37",
+        "R42",
+        "R43"
+      ],
+      "lean_theorem": "OrderSpec.partial_return_blocked",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "R42_any"
+      ],
+      "note": "After a partial return the order is returned, and the remaining quantity cannot be returned",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P5",
+      "requirements": [
+        "R42",
+        "R43"
+      ],
+      "lean_theorem": "OrderSpec.partial_return_readings",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "Whether a second partial return is allowed depends on the reading",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P6",
+      "requirements": [
+        "R23",
+        "R24"
+      ],
+      "lean_theorem": "OrderSpec.resend_double_success",
+      "result": "defect",
+      "status": "conditional",
+      "conditions": [
+        "H4"
+      ],
+      "note": "If the resent payment request also succeeds, there are two payment successes",
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "property": "P7",
+      "requirements": [
+        "R06",
+        "R07",
+        "R43",
+        "R44",
+        "R45",
+        "R49"
+      ],
+      "lean_theorem": "OrderSpec.R49_violated",
+      "result": "defect",
+      "status": "proved",
+      "conditions": [],
+      "note": "No requirement decides whether the customer may cancel an accepted order",
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "property": "P4",
+      "requirements": [
+        "R50"
+      ],
+      "lean_theorem": null,
+      "result": "undetermined",
+      "status": "undetermined",
+      "conditions": [],
+      "note": "The original text does not define the semantics of event sequences, so R50 was not made a proposition on its own. Under the R25/R26 contradiction, no behavior satisfies the requirements before R50 is even reached",
+      "lean_check": "not_claimed",
+      "effective_status": "undetermined"
+    },
+    {
+      "property": "P8",
+      "requirements": [],
+      "lean_theorem": null,
+      "result": "no_defect",
+      "status": "undetermined",
+      "conditions": [],
+      "note": "The spec contains no claim of the form \"X follows\", so there is nothing to check",
+      "lean_check": "not_claimed",
+      "effective_status": "undetermined"
+    }
+  ],
+  "findings": [
+    {
+      "requirements": [
+        "R25",
+        "R26"
+      ],
+      "property": "P1",
+      "counterexample": "A cancelled order receives a payment success notification",
+      "consequence": "R25 requires a move to paid and R26 makes the notification invalid. No handling satisfies both",
+      "lean_theorem": "OrderSpec.R25_R26_inconsistent",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R25",
+        "R33"
+      ],
+      "property": "P6",
+      "counterexample": "A delivered order receives a payment success notification",
+      "consequence": "R25 moves it back to paid, and R33 makes it shippable again. A delivered order can be shipped twice",
+      "lean_theorem": "OrderSpec.R25_R33_reship",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R04",
+        "R05",
+        "R27",
+        "R28",
+        "R30"
+      ],
+      "property": "P6",
+      "counterexample": "With real stock 1 and reserved 0, an order of quantity 1 is accepted and its payment succeeds",
+      "consequence": "Real stock becomes 0 and reserved 1, so the available stock is -1 and R28 breaks",
+      "lean_theorem": "OrderSpec.pay_breaks_R28",
+      "status": "conditional",
+      "conditions": [
+        "H1"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R30",
+        "R31",
+        "R33",
+        "R47"
+      ],
+      "property": "P6",
+      "counterexample": "The order above is shipped",
+      "consequence": "The real stock becomes -1 and R47 breaks. Keeping R47 means the paid order cannot be shipped, which breaks R33",
+      "lean_theorem": "OrderSpec.ship_breaks_R47",
+      "status": "conditional",
+      "conditions": [
+        "H1"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R08",
+        "R09",
+        "R10"
+      ],
+      "property": "P3",
+      "counterexample": "The only price is valid from time 0 to 10, and an order arrives at time 20",
+      "consequence": "R10 has no price to record. No requirement decides whether the order is accepted",
+      "lean_theorem": "OrderSpec.price_gap",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R08",
+        "R09"
+      ],
+      "property": "P5",
+      "counterexample": "Two validity periods, 0 to 10 and 10 to 20",
+      "consequence": "If the end is included, they overlap at time 10 and violate R09; if it is excluded, they do not",
+      "lean_theorem": "OrderSpec.price_boundary_reading",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "property": "P2",
+      "counterexample": "An order at time 0 with a unit price of 100 yen, the price changes to 200 yen at time 5, and payment is at time 10",
+      "consequence": "Under R11 the payment amount is based on 200 yen; under R10 and R12 it stays at 100 yen",
+      "lean_theorem": "OrderSpec.R11_R12_conflict",
+      "status": "conditional",
+      "conditions": [
+        "R12_sameAmount"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R14",
+        "R15",
+        "R16"
+      ],
+      "property": "P5",
+      "counterexample": "A member with a product total of 10,000 yen",
+      "consequence": "Depending on the order of discounts and the base of the threshold, the discounted total is 8,000, 9,000 or 8,100 yen",
+      "lean_theorem": "OrderSpec.discount_readings_differ",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R14"
+      ],
+      "property": "P3",
+      "counterexample": "A member with a product total of 10,005 yen",
+      "consequence": "10% is 1,000.5 yen, which is not whole yen, and the original text does not decide the rounding",
+      "lean_theorem": "OrderSpec.R14_no_whole_yen",
+      "status": "conditional",
+      "conditions": [
+        "H2"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R14",
+        "R15",
+        "R18",
+        "R19",
+        "R20"
+      ],
+      "property": "P1",
+      "counterexample": "A non-member with a product total of 4,600 yen (no discount, tax 460 yen, tax-inclusive 5,060 yen)",
+      "consequence": "R19 requires shipping 0 yen and R20 requires 500 yen. No shipping rule satisfies both",
+      "lean_theorem": "OrderSpec.R19_R20_inconsistent",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R14",
+        "R18",
+        "R19",
+        "R20"
+      ],
+      "property": "P3",
+      "counterexample": "A member with a product total of 5,000 yen (4,500 yen after discount, 4,950 yen tax-inclusive, 5,000 yen tax-exclusive before discount)",
+      "consequence": "Neither R19 nor R20 applies, so the shipping fee is undecided",
+      "lean_theorem": "OrderSpec.shipping_gap_two_fees",
+      "status": "conditional",
+      "conditions": [
+        "R19_post",
+        "R20_pre"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R14",
+        "R18",
+        "R19",
+        "R21",
+        "R38",
+        "R39",
+        "R40",
+        "R48"
+      ],
+      "property": "P2",
+      "counterexample": "A member buys one product at 10,000 yen and returns it",
+      "consequence": "The payment amount is at most 9,900 yen, but the refund under R38 is at least 10,000 yen. This cannot coexist with R40 and R48",
+      "lean_theorem": "OrderSpec.refund_exceeds_payment",
+      "status": "conditional",
+      "conditions": [
+        "H3"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R18",
+        "R39"
+      ],
+      "property": "P5",
+      "counterexample": "Two products at 15 yen (order tax 3 yen) are returned one at a time",
+      "consequence": "Rounding down per product refunds 2 yen of tax in total; a proportional share refunds 3 yen",
+      "lean_theorem": "OrderSpec.return_tax_readings",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R34",
+        "R35"
+      ],
+      "property": "P1",
+      "counterexample": "An order exactly 14 days after delivery",
+      "consequence": "R34 allows the return and R35 forbids it",
+      "lean_theorem": "OrderSpec.R34_R35_inconsistent",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    },
+    {
+      "requirements": [
+        "R36",
+        "R37",
+        "R42",
+        "R43"
+      ],
+      "property": "P2",
+      "counterexample": "One unit of an order line with quantity 2 is returned",
+      "consequence": "The order moves to returned, and R43 refuses the remaining unit that R37 would allow",
+      "lean_theorem": "OrderSpec.partial_return_blocked",
+      "status": "conditional",
+      "conditions": [
+        "R42_any"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R23",
+        "R24"
+      ],
+      "property": "P6",
+      "counterexample": "The first payment request succeeds but its response times out, and the resent request also succeeds",
+      "consequence": "The same order has two payment successes, which breaks R23",
+      "lean_theorem": "OrderSpec.resend_double_success",
+      "status": "conditional",
+      "conditions": [
+        "H4"
+      ],
+      "lean_check": "ok",
+      "effective_status": "conditional"
+    },
+    {
+      "requirements": [
+        "R06",
+        "R07",
+        "R43",
+        "R44",
+        "R45",
+        "R49"
+      ],
+      "property": "P7",
+      "counterexample": "The customer cancels an accepted order",
+      "consequence": "A table that allows it and a table that forbids it both satisfy every requirement, which breaks the uniqueness of R49",
+      "lean_theorem": "OrderSpec.R49_violated",
+      "status": "proved",
+      "conditions": [],
+      "lean_check": "ok",
+      "effective_status": "proved"
+    }
+  ],
+  "count": 17
+}

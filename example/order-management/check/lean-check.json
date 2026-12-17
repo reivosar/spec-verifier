@@ -1,0 +1,112 @@
+{
+  "document": "spec.md",
+  "lean": "/Users/mac/.elan/bin/lean",
+  "axiom_declarations": [],
+  "sorry_occurrences": 0,
+  "native_decide_occurrences": 0,
+  "compile": {
+    "exit": 0,
+    "seconds": 1.12,
+    "errors": []
+  },
+  "axiom_probe_seconds": 0.25,
+  "claims": {
+    "OrderSpec.R11_R12_conflict": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.R14_no_whole_yen": {
+      "result": "ok",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "OrderSpec.R17_holds_readingA": {
+      "result": "ok",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "OrderSpec.R19_R20_inconsistent": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.R25_R26_inconsistent": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.R25_R33_reship": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.R34_R35_inconsistent": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.R49_violated": {
+      "result": "ok",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "OrderSpec.discount_readings_differ": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.partial_return_blocked": {
+      "result": "ok",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "OrderSpec.partial_return_readings": {
+      "result": "ok",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "OrderSpec.pay_breaks_R28": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.price_boundary_reading": {
+      "result": "ok",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "OrderSpec.price_gap": {
+      "result": "ok",
+      "axioms": [
+        "propext"
+      ]
+    },
+    "OrderSpec.refund_exceeds_payment": {
+      "result": "ok",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "OrderSpec.resend_double_success": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.return_tax_readings": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.ship_breaks_R47": {
+      "result": "ok",
+      "axioms": []
+    },
+    "OrderSpec.shipping_gap_two_fees": {
+      "result": "ok",
+      "axioms": []
+    }
+  }
+}
